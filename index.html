@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Portal Verifikasi Kelayakan Bertambah Tua v2.0</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Space Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .font-mono-custom {
+            font-family: 'Space Mono', monospace;
+        }
+        /* Animasi kartu masuk */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop-in {
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Animasi stempel sertifikat */
+        @keyframes stampDrop {
+            0% { opacity: 0; transform: scale(2.2) rotate(-25deg); }
+            70% { opacity: 1; transform: scale(0.95) rotate(-12deg); }
+            100% { opacity: 1; transform: scale(1) rotate(-12deg); }
+        }
+        .animate-stamp {
+            animation: stampDrop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* Pola sertifikat */
+        .certificate-bg {
+            background-color: #fffbeb;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(251, 191, 36, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.15) 0px, transparent 50%);
+        }
+        /* Transisi tombol nakal */
+        #btn-kabur {
+            transition: left 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease;
+        }
+        #btn-mengecil, #btn-membesar {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
+        }
+        /* Custom scrollbar untuk modal surat */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between text-slate-800 selection:bg-amber-200">
+
+    <!-- Canvas Confetti (Muncul saat tahap 3) -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+    <!-- Top Navigation / Header Birokrasi -->
+    <header class="w-full max-w-2xl px-4 pt-4 pb-2 flex items-center justify-between z-10">
+        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a]">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="text-xs font-bold tracking-tight uppercase">Kemenumur RI • v2.0</span>
+        </div>
+
+        <button id="btn-audio-toggle" onclick="toggleAudio()" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 active:translate-y-0.5 px-3 py-1.5 rounded-full border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a] text-xs font-bold transition">
+            <span id="audio-icon">🔊</span>
+            <span id="audio-label" class="hidden sm:inline">Suara Aktif</span>
+        </button>
+    </header>
+
+    <!-- Main Container -->
+    <main class="w-full max-w-xl px-4 my-auto py-4 z-10">
+
+        <!-- =========================================================
+             TAHAP 1: VERIFIKASI AWAL & FAKE LOADING
+             ========================================================= -->
+        <section id="stage-1" class="bg-white rounded-3xl border-2 border-slate-900 shadow-[6px_6px_0px_#0f172a] p-6 sm:p-8 animate-pop-in">
+            <!-- Header Tiket -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-dashed border-slate-200">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold uppercase tracking-wider border border-amber-300">
+                    ⚠️ Wajib Verifikasi
+                </span>
+                <span id="ticket-number" class="font-mono-custom text-xs text-slate-500 font-bold">NO. TIKET: #BDAY-2026</span>
+            </div>
+
+            <!-- Judul -->
+            <div class="space-y-2 mb-6">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                    Portal Verifikasi Kelayakan Bertambah Tua
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                    Halo, <strong id="display-nama-awal" class="text-slate-900 bg-amber-200/70 px-1.5 py-0.5 rounded">Almira Putri Nesa</strong>! Sistem mendeteksi adanya penambahan angka usia pada akun kehidupanmu hari ini. Selesaikan audit singkat ini sebelum melanjutkan.
+                </p>
+            </div>
+
+            <!-- Kotak Info Birokrasi Receh -->
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 mb-6 space-y-2 text-xs sm:text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Subjek Audit:</span>
+                    <span id="info-nama" class="font-bold text-slate-800">Almira Putri Nesa</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Target Usia Baru:</span>
+                    <span id="info-umur" class="font-bold text-indigo-600">18 Tahun? (Otw Jompo)</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Status Traktiran:</span>
+                    <span class="font-bold text-rose-600">Belum Lunas (Terhutang)</span>
+                </div>
+            </div>
+
+            <!-- Form Checkbox & Tombol Mulai -->
+            <div id="stage-1-form" class="space-y-4">
+                <label class="flex items-start gap-3 p-3.5 rounded-2xl border-2 border-slate-200 hover:border-slate-900 cursor-pointer transition bg-white select-none">
+                    <input type="checkbox" id="check-ready" class="mt-1 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                    <span class="text-sm font-semibold text-slate-700 leading-snug">
+                        Saya sadar sepenuhnya dan siap menerima kenyataan pahit maupun manis bahwa hari ini saya resmi bertambah tua.
+                    </span>
+                </label>
+
+                <p id="error-checkbox" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    🚫 Eits, centang dulu kotak pernyataan di atas kalau berani!
+                </p>
+
+                <button id="btn-start" onclick="startFakeLoading()" class="w-full py-3.5 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:translate-y-0.5 text-white font-extrabold text-base border-2 border-slate-900 shadow-[4px_4px_0px_#0f172a] transition flex items-center justify-center gap-2">
+                    <span>Mulai Audit Kelayakan</span>
+                    <span>→</span>
+                </button>
+            </div>
+
+            <!-- Progress Bar Fake Loading (Tersembunyi Awalnya) -->
+            <div id="stage-1-loading" class="hidden space-y-3 pt-2">
+                <div class="flex items-center justify-between text-xs font-bold">
+                    <span id="loading-status-text" class="text-indigo-700 animate-pulse">Menghubungkan ke server pusat...</span>
+                    <span id="loading-percent" class="font-mono-custom text-slate-700">0%</span>
+                </div>
+                <div class="w-full h-4 bg-slate-100 rounded-full border-2 border-slate-900 overflow-hidden p-0.5">
+                    <div id="loading-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-400 rounded-full transition-all duration-200" style="width: 0%"></div>
+                </div>
+                <p class="text-[11px] text-slate-400 text-center italic">Mohon jangan tutup halaman ini, sistem sedang menghitung dosa-dosa masa lalu...</p>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAHAP 2: 3 PERTANYAAN VERIFIKASI DENGAN TOMBOL "NAKAL"
+             ========================================================= -->
+        <section id="stage-2" class="hidden bg-white rounded-3xl border-2 border-slate-900 shadow-[6px_6px_0px_#0f172a] p-6 sm:p-8 animate-pop-in">
+            <!-- Step Indicator -->
+            <div class="flex items-center justify-between mb-6">
+                <span id="question-badge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold border border-indigo-300">
+                    PERTANYAAN 1 / 3
+                </span>
+                <div class="flex gap-1.5">
+                    <span id="dot-1" class="w-6 h-2 rounded-full bg-indigo-600 transition-all"></span>
+                    <span id="dot-2" class="w-2 h-2 rounded-full bg-slate-200 transition-all"></span>
+                    <span id="dot-3" class="w-2 h-2 rounded-full bg-slate-200 transition-all"></span>
+                </div>
+            </div>
+
+            <!-- PERTANYAAN 1: TOMBOL KABUR -->
+            <div id="q-1" class="space-y-5">
+                <h2 id="q1-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                    Apakah kamu mengakui bahwa hari ini umurmu resmi bertambah menjadi 18 tahun?
+                </h2>
+
+                <!-- Feedback bubble kocak -->
+                <div class="min-h-[28px] flex items-center">
+                    <span id="q1-taunt" class="text-xs sm:text-sm font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 hidden">
+                        Eits, nggak kena!
+                    </span>
+                </div>
+
+                <!-- Arena Bermain Tombol Kabur (Viewport Safe) -->
+                <div id="q1-arena" class="relative w-full h-56 sm:h-60 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-4 overflow-hidden flex flex-col items-center justify-end">
+                    <!-- Tombol Benar (Diam & Aman) -->
+                    <button onclick="nextQuestion(2)" class="z-10 w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:translate-y-0.5 text-white font-extrabold text-sm sm:text-base border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] transition">
+                        ✅ Iya, saya sadar umur
+                    </button>
+
+                    <!-- Tombol Nakal (Kabur-kaburan) -->
+                    <button id="btn-kabur" type="button" class="absolute top-4 left-1/2 -translate-x-1/2 z-20 px-4 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-xs sm:text-sm border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] whitespace-nowrap select-none cursor-pointer">
+                        ❌ Nggak, masih 17 tahun
+                    </button>
+                </div>
+            </div>
+
+            <!-- PERTANYAAN 2: TOMBOL MENGECIL & MEMBESAR -->
+            <div id="q-2" class="hidden space-y-5">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                    Siapa orang paling sabar yang menghadapi dirimu?
+                </h2>
+
+                <div class="min-h-[28px] flex items-center">
+                    <span id="q2-taunt" class="text-xs sm:text-sm font-bold text-amber-700 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 hidden">
+                        Coba pikir lagi deh...
+                    </span>
+                </div>
+
+                <div class="min-h-[220px] bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-5 flex flex-col sm:flex-row items-center justify-center gap-4 overflow-hidden">
+                    <!-- Tombol Benar (Makin membesar) -->
+                    <button id="btn-membesar" onclick="nextQuestion(3)" class="z-20 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] transition-all">
+                        👑 Yang bikin web ini
+                    </button>
+
+                    <!-- Tombol Salah (Makin mengecil sampai hilang) -->
+                    <button id="btn-mengecil" onclick="shrinkWrongButton()" class="z-10 px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs sm:text-sm border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a] transition-all">
+                        🙄 Diri sendiri dong
+                    </button>
+                </div>
+            </div>
+
+            <!-- PERTANYAAN 3: TOMBOL TUKAR POSISI -->
+            <div id="q-3" class="hidden space-y-5">
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+                    Setelah lolos verifikasi ini, apakah kamu bersedia mentraktir pembuat web ini?
+                </h2>
+
+                <div class="min-h-[28px] flex items-center">
+                    <span id="q3-taunt" class="text-xs sm:text-sm font-bold text-purple-700 bg-purple-50 px-3 py-1 rounded-full border border-purple-200 hidden">
+                        Ups, kepencet yang ikhlas kan?
+                    </span>
+                </div>
+
+                <div id="q3-container" class="min-h-[180px] bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-5 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <!-- Tombol Benar -->
+                    <button id="btn-traktir-yes" onclick="finishVerification()" class="order-1 w-full sm:w-auto px-5 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:translate-y-0.5 text-white font-extrabold text-sm sm:text-base border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] transition-all">
+                        🍔 Siap, gas tentukan tempat!
+                    </button>
+
+                    <!-- Tombol Salah (Tukar Posisi) -->
+                    <button id="btn-traktir-no" type="button" class="order-2 w-full sm:w-auto px-5 py-3.5 rounded-xl bg-rose-500 text-white font-bold text-sm sm:text-base border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a] transition-all cursor-pointer">
+                        💸 Maaf, lagi bokek
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             TAHAP 3: LAYAR PERAYAAN & SERTIFIKAT RESMI
+             ========================================================= -->
+        <section id="stage-3" class="hidden space-y-5 animate-pop-in">
+            <!-- Banner Selamat -->
+            <div class="text-center space-y-1">
+                <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold border border-emerald-300">
+                    🎉 VERIFIKASI BERHASIL 100%
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                    Selamat Ulang Tahun, <span id="cele-panggilan" class="text-indigo-600">Acaa</span>!
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500">Silakan screenshot sertifikat di bawah ini sebagai bukti sah.</p>
+            </div>
+
+            <!-- KARTU SERTIFIKAT RESMI (Estetik untuk di-screenshot) -->
+            <div id="certificate-card" class="certificate-bg relative rounded-3xl border-4 border-double border-slate-900 shadow-[8px_8px_0px_#0f172a] p-5 sm:p-7 overflow-hidden">
+                <!-- Ornamen Sudut -->
+                <div class="flex items-center justify-between border-b-2 border-slate-900/15 pb-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-full bg-amber-400 border-2 border-slate-900 flex items-center justify-center text-base font-bold">
+                            🎂
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500">Kementerian Pertambahan Usia</p>
+                            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-none">SERTIFIKAT RESMI BERTAMBAH TUA</h3>
+                        </div>
+                    </div>
+                    <span class="font-mono-custom text-[10px] sm:text-xs font-bold px-2 py-0.5 bg-white rounded border border-slate-300">
+                        LEVEL <span id="cert-level">18</span>
+                    </span>
+                </div>
+
+                <!-- Isi Sertifikat -->
+                <div class="text-center space-y-3 my-4">
+                    <p class="text-xs uppercase tracking-widest text-slate-500 font-bold">Diberikan secara sah kepada:</p>
+                    <div class="py-1 px-3 inline-block border-b-2 border-slate-900">
+                        <p id="cert-nama" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                            Almira Putri Nesa
+                        </p>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 max-w-md mx-auto leading-relaxed">
+                        Telah dinyatakan <strong>LULUS UJI KENYATAAN</strong> dan resmi menyandang status usia baru:
+                    </p>
+                    <div class="inline-block bg-white px-4 py-2 rounded-2xl border-2 border-slate-900 shadow-[3px_3px_0px_#0f172a]">
+                        <span id="cert-umur" class="text-lg sm:text-xl font-extrabold text-indigo-600">18 TAHUN</span>
+                    </div>
+                </div>
+
+                <!-- Status Kelayakan & Catatan -->
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl border border-slate-900/20 p-3.5 my-4 text-center">
+                    <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Status Kelayakan:</p>
+                    <p class="text-xs sm:text-sm font-extrabold text-rose-600">
+                        "LULUS DENGAN CATATAN: PERLU BANYAK ISTIRAHAT, MINUM AIR PUTIH, & HARUS SABAR MENGHADAPI DIRIKU"
+                    </p>
+                </div>
+
+                <!-- Footer Sertifikat + Stempel Digital -->
+                <div class="flex items-end justify-between pt-3 mt-2 border-t border-slate-900/15 text-xs relative">
+                    <div>
+                        <p class="text-[10px] text-slate-500">Tanggal Diterbitkan:</p>
+                        <p id="cert-date" class="font-mono-custom font-bold text-slate-800">8 Desember 2026</p>
+                    </div>
+
+                    <!-- Stempel Merah -->
+                    <div class="animate-stamp pointer-events-none select-none border-2 border-rose-600 text-rose-600 rounded-xl px-2.5 py-1 text-center bg-rose-50/70">
+                        <p class="text-[9px] font-black tracking-widest uppercase leading-tight">SAH SECARA</p>
+                        <p class="text-[10px] font-black tracking-wider uppercase leading-tight">HUKUM ALAM</p>
+                    </div>
+
+                    <div class="text-right">
+                        <p class="text-[10px] text-slate-500">Disahkan oleh:</p>
+                        <p id="cert-pengirim" class="font-bold text-slate-800">Teman Terbaikmu</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Lanjut ke Tahap 4 (Surat Ucapan Asli) -->
+            <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                <button onclick="openLetterModal()" class="flex-1 py-4 px-6 rounded-2xl bg-slate-900 hover:bg-slate-800 active:translate-y-0.5 text-white font-extrabold text-sm sm:text-base shadow-[4px_4px_0px_#6366f1] transition flex items-center justify-center gap-2">
+                    <span>💌</span>
+                    <span id="btn-open-letter-text">Buka Pesan Asli dari Teman Terbaikmu</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =========================================================
+         TAHAP 4: MODAL / LAYAR SURAT UCAPAN ASLI (TULUS & HANGAT)
+         ========================================================= -->
+    <div id="stage-4-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="bg-white w-full max-w-lg rounded-3xl border-2 border-slate-900 shadow-[8px_8px_0px_#0f172a] overflow-hidden animate-pop-in flex flex-col max-h-[88vh]">
+            <!-- Header Surat -->
+            <div class="bg-amber-50 px-6 py-4 border-b-2 border-slate-900 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-xl">✉️</span>
+                    <div>
+                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Pesan Spesial Untukmu</h3>
+                        <p class="text-xs text-slate-500">Mode bercanda dimatikan sejenak ✨</p>
+                    </div>
+                </div>
+                <button onclick="closeLetterModal()" class="w-8 h-8 rounded-full bg-white border-2 border-slate-900 flex items-center justify-center font-bold text-slate-700 hover:bg-slate-100">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Isi Surat Ucapan -->
+            <div class="p-6 sm:p-7 overflow-y-auto custom-scroll space-y-4 text-slate-700 leading-relaxed text-sm sm:text-base">
+                <p class="font-bold text-slate-900 text-lg">
+                    Hai <span id="letter-panggilan">Budi</span>,
+                </p>
+                <div id="letter-body" class="space-y-3 whitespace-pre-line">
+                    <!-- Diisi otomatis dari CONFIG.pesanUcapan -->
+                </div>
+                <div class="pt-4 border-t border-slate-100">
+                    <p class="text-xs text-slate-400">Salam hangat,</p>
+                    <p id="letter-pengirim" class="font-extrabold text-slate-900 text-base mt-0.5">Teman Terbaikmu</p>
+                </div>
+            </div>
+
+            <!-- Footer Surat & Tombol Ulangi -->
+            <div class="p-4 bg-slate-50 border-t-2 border-slate-900 flex flex-col sm:flex-row gap-2.5">
+                <button onclick="closeLetterModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm border-2 border-slate-900 transition">
+                    Lihat Sertifikat Lagi
+                </button>
+                <button onclick="resetApp()" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm border-2 border-slate-900 transition">
+                    🔄 Ulangi dari Awal
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Kecil -->
+    <footer class="w-full py-3 text-center text-[11px] text-slate-400 z-10">
+        Dibuat khusus untuk merayakan bertambahnya usia • 100% Bebas Formalitas
+    </footer>
+
+    <!-- =========================================================
+         JAVASCRIPT LOGIC & KONFIGURASI
+         ========================================================= -->
+    <script>
+        /**
+         * ====================================================================
+         * KONFIGURASI MUDAH DIEDIT (SILAKAN SESUAIKAN DI SINI)
+         * ====================================================================
+         * Ubah nilai di dalam objek CONFIG di bawah ini sesuai data orang yang
+         * berulang tahun. Pastikan tanda kutip ("...") tetap ada.
+         */
+        const CONFIG = {
+            // Nama lengkap yang akan muncul di halaman awal dan sertifikat
+            nama: "Almira Putri Nesa",
+
+            // Nama panggilan akrab
+            namaPanggilan: "Acaa",
+
+            // Umur baru yang dirayakan (angka)
+            umurBaru: 18,
+
+            // Nama kamu sebagai pembuat / pengirim web ini
+            pengirim: "Teman Terbaikmu", // <-- Silakan ganti dengan namamu sendiri
+
+            // Pesan ucapan ulang tahun yang tulus dan hangat (Tahap 4)
+            pesanUcapan: `Selamat ulang tahun yang ke-18 ya, Acaa! Bercanda soal "makin tua" tadi cuma pemanasan aja kok.\n\nDi umur yang baru ini, semoga kamu selalu dikasih kesehatan, rezeki yang lancar, dan ketenangan dalam menjalani semua rencana ke depannya. Terima kasih sudah bertahan sejauh ini dan jadi sosok yang selalu asik diajak cerita.\n\nJangan lupa istirahat yang cukup, minum air putih yang banyak, dan semoga tahun ini membawa lebih banyak hal baik buat kamu. Sekali lagi, selamat ulang tahun!`
+        };
+
+        // ====================================================================
+        // INISIALISASI KONTEN DARI CONFIG
+        // ====================================================================
+        function initContent() {
+            // Tahap 1
+            document.getElementById('display-nama-awal').textContent = CONFIG.nama;
+            document.getElementById('info-nama').textContent = CONFIG.nama;
+            document.getElementById('info-umur').textContent = `${CONFIG.umurBaru} Tahun (Otw Jompo)`;
+            document.getElementById('ticket-number').textContent = `NO. TIKET: #BDAY-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            // Tahap 2 - Pertanyaan 1
+            document.getElementById('q1-title').textContent = `Apakah kamu mengakui bahwa hari ini umurmu resmi bertambah menjadi ${CONFIG.umurBaru} tahun?`;
+
+            // Tahap 3 - Sertifikat
+            document.getElementById('cele-panggilan').textContent = CONFIG.namaPanggilan;
+            document.getElementById('cert-level').textContent = CONFIG.umurBaru;
+            document.getElementById('cert-nama').textContent = CONFIG.nama;
+            document.getElementById('cert-umur').textContent = `${CONFIG.umurBaru} TAHUN`;
+            document.getElementById('cert-pengirim').textContent = CONFIG.pengirim;
+            document.getElementById('btn-open-letter-text').textContent = `Buka Pesan Asli dari ${CONFIG.pengirim}`;
+
+            // Tanggal otomatis hari ini dalam Bahasa Indonesia
+            const optionsDate = { day: 'numeric', month: 'long', year: 'numeric' };
+            document.getElementById('cert-date').textContent = new Date().toLocaleDateString('id-ID', optionsDate);
+
+            // Tahap 4 - Surat Ucapan
+            document.getElementById('letter-panggilan').textContent = CONFIG.namaPanggilan;
+            document.getElementById('letter-body').textContent = CONFIG.pesanUcapan;
+            document.getElementById('letter-pengirim').textContent = CONFIG.pengirim;
+        }
+
+        // ====================================================================
+        // WEB AUDIO API (EFEK SUARA SINTETIS TANPA FILE EKSTERNAL)
+        // ====================================================================
+        let audioCtx = null;
+        let isMuted = false;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            document.getElementById('audio-icon').textContent = isMuted ? '🔇' : '🔊';
+            document.getElementById('audio-label').textContent = isMuted ? 'Suara Mati' : 'Suara Aktif';
+        }
+
+        // Efek suara "Boing/Pop" lucu saat tombol nakal menghindar
+        function playBoingSound() {
+            if (isMuted) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(280, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + 0.14);
+
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.14);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.15);
+            } catch (e) {}
+        }
+
+        // Efek suara "Ting!" saat jawaban benar dipilih
+        function playSuccessChime() {
+            if (isMuted) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                const notes = [523.25, 659.25]; // C5, E5
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.08);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.08 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + idx * 0.08);
+                    osc.stop(ctx.currentTime + idx * 0.08 + 0.26);
+                });
+            } catch (e) {}
+        }
+
+        // Efek suara Fanfare Ulang Tahun saat Sertifikat Muncul
+        function playFanfare() {
+            if (isMuted) return;
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                // Melodi singkat ceria: C5 - E5 - G5 - C6
+                const melody = [
+                    { freq: 523.25, time: 0.0, dur: 0.14 },
+                    { freq: 659.25, time: 0.14, dur: 0.14 },
+                    { freq: 783.99, time: 0.28, dur: 0.14 },
+                    { freq: 1046.50, time: 0.44, dur: 0.45 }
+                ];
+                melody.forEach(note => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(note.freq, ctx.currentTime + note.time);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime + note.time);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + note.time + note.dur);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + note.time);
+                    osc.stop(ctx.currentTime + note.time + note.dur + 0.02);
+                });
+            } catch (e) {}
+        }
+
+        // ====================================================================
+        // TAHAP 1: FAKE LOADING LOGIC
+        // ====================================================================
+        const loadingMessages = [
+            "Mendeteksi jumlah uban tersembunyi...",
+            "Mengaudit sisa saldo ATM bulan ini...",
+            "Menghitung total hutang traktiran...",
+            "Memverifikasi tingkat kesabaran & kewarasan...",
+            "Menyiapkan mental menghadapi pertanyaan..."
+        ];
+
+        function startFakeLoading() {
+            const checkbox = document.getElementById('check-ready');
+            const errorMsg = document.getElementById('error-checkbox');
+
+            if (!checkbox.checked) {
+                errorMsg.classList.remove('hidden');
+                playBoingSound();
+                return;
+            }
+
+            // Aktifkan AudioContext saat user klik tombol pertama kali
+            getAudioContext();
+            errorMsg.classList.add('hidden');
+            document.getElementById('stage-1-form').classList.add('hidden');
+            document.getElementById('stage-1-loading').classList.remove('hidden');
+
+            let progress = 0;
+            const bar = document.getElementById('loading-bar');
+            const percentText = document.getElementById('loading-percent');
+            const statusText = document.getElementById('loading-status-text');
+
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 14) + 7;
+                if (progress > 100) progress = 100;
+
+                bar.style.width = `${progress}%`;
+                percentText.textContent = `${progress}%`;
+
+                // Ganti teks status sesuai progress
+                const msgIndex = Math.min(
+                    Math.floor((progress / 100) * loadingMessages.length),
+                    loadingMessages.length - 1
+                );
+                statusText.textContent = loadingMessages[msgIndex];
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        playSuccessChime();
+                        document.getElementById('stage-1').classList.add('hidden');
+                        document.getElementById('stage-2').classList.remove('hidden');
+                    }, 450);
+                }
+            }, 320);
+        }
+
+        // ====================================================================
+        // TAHAP 2: MEKANIK 3 TOMBOL "NAKAL"
+        // ====================================================================
+
+        // --- PERTANYAAN 1: TOMBOL KABUR (Viewport & Arena Safe) ---
+        const btnKabur = document.getElementById('btn-kabur');
+        const q1Arena = document.getElementById('q1-arena');
+        const q1Taunt = document.getElementById('q1-taunt');
+        const tauntListQ1 = [
+            "Eits, nggak kena!",
+            "Jangan denial dong!",
+            "Terima kenyataan aja!",
+            "Wlee, gagal klik!",
+            "KTP nggak bisa bohong!",
+            "Kecepatan tanganmu kurang!",
+            "Klik yang hijau aja udah~"
+        ];
+        let tauntIndexQ1 = 0;
+
+        function moveRunawayButton(e) {
+            if (e) e.preventDefault();
+            playBoingSound();
+
+            // Pastikan tombol tidak lagi memakai translate-x-1/2 bawaan awal
+            btnKabur.classList.remove('left-1/2', '-translate-x-1/2');
+
+            const arenaRect = q1Arena.getBoundingClientRect();
+            const btnRect = btnKabur.getBoundingClientRect();
+
+            // Batas aman di dalam arena (sisakan ruang bawah untuk tombol hijau)
+            const padding = 12;
+            const maxX = Math.max(padding, arenaRect.width - btnRect.width - padding);
+            const maxY = Math.max(padding, arenaRect.height - btnRect.height - 64);
+
+            const randomX = Math.floor(Math.random() * (maxX - padding + 1)) + padding;
+            const randomY = Math.floor(Math.random() * (maxY - padding + 1)) + padding;
+
+            btnKabur.style.left = `${randomX}px`;
+            btnKabur.style.top = `${randomY}px`;
+
+            // Tampilkan teks ejekan berganti-ganti
+            q1Taunt.textContent = tauntListQ1[tauntIndexQ1 % tauntListQ1.length];
+            q1Taunt.classList.remove('hidden');
+            tauntIndexQ1++;
+        }
+
+        // Support mouseover (desktop) dan touchstart/click (mobile)
+        btnKabur.addEventListener('mouseover', moveRunawayButton);
+        btnKabur.addEventListener('touchstart', moveRunawayButton, { passive: false });
+        btnKabur.addEventListener('click', moveRunawayButton);
+
+        // --- PERTANYAAN 2: TOMBOL MENGECIL & MEMBESAR ---
+        let shrinkCount = 0;
+        const shrinkLabels = [
+            "🤔 Yakin nih?",
+            "🤨 Masa sih?",
+            "😅 Dikit lagi ilang...",
+            "🤏 Hampir hilang!",
+            "💨 Bye!"
+        ];
+
+        function shrinkWrongButton() {
+            playBoingSound();
+            shrinkCount++;
+
+            const btnWrong = document.getElementById('btn-mengecil');
+            const btnRight = document.getElementById('btn-membesar');
+            const q2Taunt = document.getElementById('q2-taunt');
+
+            q2Taunt.classList.remove('hidden');
+            q2Taunt.textContent = `Percobaan menolak ke-${shrinkCount}: Sistem menolak jawabanmu!`;
+
+            if (shrinkCount < shrinkLabels.length) {
+                btnWrong.textContent = shrinkLabels[shrinkCount - 1];
+                const newScaleWrong = Math.max(0.35, 1 - shrinkCount * 0.16);
+                const newScaleRight = Math.min(1.45, 1 + shrinkCount * 0.11);
+
+                btnWrong.style.transform = `scale(${newScaleWrong})`;
+                btnRight.style.transform = `scale(${newScaleRight})`;
+            } else {
+                // Tombol salah menghilang sepenuhnya
+                btnWrong.style.transform = 'scale(0)';
+                btnWrong.style.opacity = '0';
+                btnWrong.style.pointerEvents = 'none';
+                btnRight.style.transform = 'scale(1.25)';
+                q2Taunt.textContent = "Tombolnya udah nyerah. Tinggal klik yang ungu!";
+            }
+        }
+
+        // --- PERTANYAAN 3: TOMBOL TUKAR POSISI ---
+        const btnTraktirNo = document.getElementById('btn-traktir-no');
+        const btnTraktirYes = document.getElementById('btn-traktir-yes');
+        const q3Taunt = document.getElementById('q3-taunt');
+        const tauntListQ3 = [
+            "Ups, posisi tertukar otomatis!",
+            "Sistem mendeteksi kamu lagi banyak rezeki!",
+            "Nggak bisa nolak, tombolnya licin!",
+            "Udah klik yang hijau aja, ikhlas~"
+        ];
+        let isSwapped = false;
+        let swapCount = 0;
+
+        function swapTraktirButtons(e) {
+            if (e) e.preventDefault();
+            playBoingSound();
+
+            isSwapped = !isSwapped;
+            if (isSwapped) {
+                btnTraktirYes.classList.remove('order-1');
+                btnTraktirYes.classList.add('order-2');
+                btnTraktirNo.classList.remove('order-2');
+                btnTraktirNo.classList.add('order-1');
+            } else {
+                btnTraktirYes.classList.remove('order-2');
+                btnTraktirYes.classList.add('order-1');
+                btnTraktirNo.classList.remove('order-1');
+                btnTraktirNo.classList.add('order-2');
+            }
+
+            q3Taunt.textContent = tauntListQ3[swapCount % tauntListQ3.length];
+            q3Taunt.classList.remove('hidden');
+            swapCount++;
+        }
+
+        btnTraktirNo.addEventListener('mouseover', swapTraktirButtons);
+        btnTraktirNo.addEventListener('touchstart', swapTraktirButtons, { passive: false });
+        btnTraktirNo.addEventListener('click', swapTraktirButtons);
+
+        // --- NAVIGASI ANTAR PERTANYAAN ---
+        function nextQuestion(qNumber) {
+            playSuccessChime();
+            document.getElementById('question-badge').textContent = `PERTANYAAN ${qNumber} / 3`;
+
+            if (qNumber === 2) {
+                document.getElementById('q-1').classList.add('hidden');
+                document.getElementById('q-2').classList.remove('hidden');
+                document.getElementById('dot-1').classList.replace('w-6', 'w-2');
+                document.getElementById('dot-2').classList.replace('w-2', 'w-6');
+                document.getElementById('dot-2').classList.replace('bg-slate-200', 'bg-indigo-600');
+            } else if (qNumber === 3) {
+                document.getElementById('q-2').classList.add('hidden');
+                document.getElementById('q-3').classList.remove('hidden');
+                document.getElementById('dot-2').classList.replace('w-6', 'w-2');
+                document.getElementById('dot-3').classList.replace('w-2', 'w-6');
+                document.getElementById('dot-3').classList.replace('bg-slate-200', 'bg-indigo-600');
+            }
+        }
+
+        // ====================================================================
+        // TAHAP 3 & 4: SERTIFIKAT, CONFETTI CANVAS & MODAL SURAT
+        // ====================================================================
+        function finishVerification() {
+            playFanfare();
+            document.getElementById('stage-2').classList.add('hidden');
+            document.getElementById('stage-3').classList.remove('hidden');
+            startConfetti();
+        }
+
+        function openLetterModal() {
+            playSuccessChime();
+            const modal = document.getElementById('stage-4-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeLetterModal() {
+            const modal = document.getElementById('stage-4-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetApp() {
+            closeLetterModal();
+            stopConfetti();
+
+            // Reset Tahap 1
+            document.getElementById('stage-3').classList.add('hidden');
+            document.getElementById('stage-2').classList.add('hidden');
+            document.getElementById('stage-1').classList.remove('hidden');
+            document.getElementById('stage-1-form').classList.remove('hidden');
+            document.getElementById('stage-1-loading').classList.add('hidden');
+            document.getElementById('check-ready').checked = false;
+            document.getElementById('loading-bar').style.width = '0%';
+
+            // Reset Tahap 2 - Pertanyaan 1
+            document.getElementById('q-1').classList.remove('hidden');
+            document.getElementById('q-2').classList.add('hidden');
+            document.getElementById('q-3').classList.add('hidden');
+            document.getElementById('question-badge').textContent = 'PERTANYAAN 1 / 3';
+            document.getElementById('dot-1').className = 'w-6 h-2 rounded-full bg-indigo-600 transition-all';
+            document.getElementById('dot-2').className = 'w-2 h-2 rounded-full bg-slate-200 transition-all';
+            document.getElementById('dot-3').className = 'w-2 h-2 rounded-full bg-slate-200 transition-all';
+
+            btnKabur.style.left = '';
+            btnKabur.style.top = '';
+            btnKabur.classList.add('left-1/2', '-translate-x-1/2');
+            q1Taunt.classList.add('hidden');
+
+            // Reset Tahap 2 - Pertanyaan 2
+            shrinkCount = 0;
+            const btnWrong = document.getElementById('btn-mengecil');
+            const btnRight = document.getElementById('btn-membesar');
+            btnWrong.textContent = '🙄 Diri sendiri dong';
+            btnWrong.style.transform = 'scale(1)';
+            btnWrong.style.opacity = '1';
+            btnWrong.style.pointerEvents = 'auto';
+            btnRight.style.transform = 'scale(1)';
+            document.getElementById('q2-taunt').classList.add('hidden');
+
+            // Reset Tahap 2 - Pertanyaan 3
+            isSwapped = false;
+            btnTraktirYes.classList.remove('order-2');
+            btnTraktirYes.classList.add('order-1');
+            btnTraktirNo.classList.remove('order-1');
+            btnTraktirNo.classList.add('order-2');
+            q3Taunt.classList.add('hidden');
+        }
+
+        // --- CONFETTI ENGINE RINGAN (HTML5 CANVAS) ---
+        let confettiAnimId = null;
+        let particles = [];
+
+        function startConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.classList.remove('hidden');
+            const ctx = canvas.getContext('2d');
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const colors = ['#f59e0b', '#6366f1', '#ec4899', '#10b981', '#3b82f6', '#f43f5e'];
+            particles = [];
+            for (let i = 0; i < 110; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    w: Math.random() * 10 + 6,
+                    h: Math.random() * 6 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: Math.random() * 3 + 2,
+                    speedX: Math.random() * 2 - 1,
+                    angle: Math.random() * 360,
+                    spin: Math.random() * 6 - 3
+                });
+            }
+
+            function render() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    p.angle += p.spin;
+
+                    if (p.y > canvas.height) {
+                        p.y = -15;
+                        p.x = Math.random() * canvas.width;
+                    }
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.angle * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                confettiAnimId = requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        function stopConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            canvas.classList.add('hidden');
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+        }
+
+        // Jalankan inisialisasi saat halaman siap
+        window.addEventListener('DOMContentLoaded', initContent);
+    </script>
+</body>
+</html>
